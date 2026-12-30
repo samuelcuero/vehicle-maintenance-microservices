@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Factura registrada | MotoTaller</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          crossorigin="anonymous">
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          crossorigin="anonymous">
+</head>
+<body class="bg-light">
+
+<div th:replace="~{fragments/navbar :: navbar('facturas')}"></div>
+
+<div class="container pb-5">
+    <div th:if="${mensaje != null}"
+         th:class="'alert alert-' + (${clase != null ? clase : 'success'}) + ' alert-dismissible fade show'"
+         role="alert">
+        <span th:text="${mensaje}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+
+    <div class="card shadow-sm border-0 p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start border-bottom pb-3 mb-4">
+            <div>
+                <h1 class="h3 mb-1">Factura de venta <span th:text="${factura.numeroFactura}"></span></h1>
+                <p class="text-muted mb-0">
+                    Fecha:
+                    <strong th:text="${factura.fechaFactura != null ? #temporals.format(factura.fechaFactura, 'yyyy-MM-dd HH:mm') : '-'}"></strong>
+                </p>
+            </div>
+            <div>
+                <span class="badge fs-6"
+                      th:classappend="${factura.estado == 'REGISTRADA'} ? ' text-bg-success' : ' text-bg-secondary'"
+                      th:text="${factura.estado}"></span>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="border rounded p-3 bg-white h-100">
+                    <div class="text-muted small text-uppercase">Cliente</div>
+                    <div class="fw-semibold" th:text="${factura.clienteNombre}"></div>
+                    <div class="small text-muted" th:text="${factura.clienteDocumento}"></div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="border rounded p-3 bg-white h-100">
+                    <div class="text-muted small text-uppercase">Vehículo</div>
+                    <div class="fw-semibold" th:text="${factura.vehiculoDescripcion}"></div>
+                    <div class="small text-muted mt-1" th:if="${factura.kilometrajeAtencion != null}">
+                        Kilometraje atención:
+                        <strong th:text="${factura.kilometrajeAtencion + ' km'}"></strong>
+                    </div>
+                    <div class="mt-2 d-flex flex-wrap gap-1">
+                        <span class="badge"
+                              th:classappend="${factura.estadoSincronizacion == 'SINCRONIZADO'} ? ' text-bg-success' : (${factura.estadoSincronizacion == 'PENDIENTE_SINCRONIZACION'} ? ' text-bg-warning' : ' text-bg-secondary')"
+                              th:text="${factura.estadoSincronizacion}"></span>
+                        <span class="badge text-bg-info" th:if="${factura.inventarioSincronizado}">
+                            STOCK DESCONTADO
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="border rounded p-3 bg-white h-100">
+                    <div class="text-muted small text-uppercase">Mecánico responsable</div>
+                    <div class="fw-semibold" th:text="${factura.mecanicoNombre}"></div>
+                </div>
+            </div>
+        </div>
+
+        <div th:if="${factura.estadoSincronizacion == 'PENDIENTE_SINCRONIZACION'}"
+             class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+                <strong>Fallo parcial detectado (sincronización pendiente):</strong>
+                <span th:text="${factura.detalleSincronizacion != null ? factura.detalleSincronizacion : 'La factura quedó registrada en facturacion-service, pero quedó pendiente sincronizar inventario y/o kilometraje.'}"></span>
+            </div>
+            <form th:action="@{/facturas/{id}/sincronizar-kilometraje(id=${factura.facturaId})}" method="post">
+                <button type="submit" class="btn btn-warning btn-sm fw-semibold">
+                    Reintentar sincronización
+                </button>
+            </form>
+        </div>
+
+        <div th:if="${factura.observacion != null and !#strings.isEmpty(factura.observacion)}"
+             class="mb-4">
+            <h2 class="h6 text-muted text-uppercase">Observación</h2>
+            <p class="border rounded p-2 bg-white mb-0" th:text="${factura.observacion}"></p>
+        </div>
+
+        <h2 class="h5 mb-3">Detalle de ítems</h2>
+        <div class="table-responsive mb-4">
+            <table class="table table-bordered align-middle bg-white">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Tipo</th>
+                        <th>Catálogo</th>
+                        <th>Descripción</th>
+                        <th class="text-end">Cantidad</th>
+                        <th class="text-end">Valor unitario</th>
+                        <th class="text-end">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="d, stat : ${factura.detalles}">
+                        <td th:text="${stat.count}"></td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${d.tipoItem == 'PRODUCTO'} ? ' text-bg-info' : ' text-bg-primary'"
+                                  th:text="${d.tipoItem}"></span>
+                        </td>
+                        <td th:text="${d.tipoItem == 'PRODUCTO' ? d.productoNombre : d.tipoServicioNombre}"></td>
+                        <td th:text="${d.descripcion}"></td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(d.cantidad, 1, 'COMMA', 2, 'POINT')}"></td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(d.valorUnitario, 1, 'COMMA', 2, 'POINT')}"></td>
+                        <td class="text-end fw-semibold" th:text="${#numbers.formatDecimal(d.subtotal, 1, 'COMMA', 2, 'POINT')}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="row justify-content-end mb-4">
+            <div class="col-md-5 col-lg-4">
+                <table class="table table-sm table-borderless mb-0">
+                    <tr>
+                        <th class="text-end">Subtotal:</th>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(factura.subtotal, 1, 'COMMA', 2, 'POINT')}"></td>
+                    </tr>
+                    <tr>
+                        <th class="text-end">IVA (19%):</th>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(factura.iva, 1, 'COMMA', 2, 'POINT')}"></td>
+                    </tr>
+                    <tr class="border-top fs-5">
+                        <th class="text-end">Total:</th>
+                        <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(factura.total, 1, 'COMMA', 2, 'POINT')}"></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 justify-content-end">
+            <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Imprimir</button>
+            <a class="btn btn-primary" th:href="@{/facturas/editar/{id}(id=${factura.facturaId})}">Editar factura</a>
+            <a class="btn btn-outline-dark" th:href="@{/facturas/}">Volver al listado</a>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        crossorigin="anonymous"></script>
+</body>
+</html>

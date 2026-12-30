@@ -1,0 +1,35 @@
+# Build artifacts
+**/target/
+*.jar
+*.war
+*.ear
+*.class
+
+# Logs and runtime PIDs
+logs/
+*.log
+*.pid
+
+# Local environment secrets
+.env
+.env.local
+
+# IDEs and editors
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+.sts4-cache/
+.springBeans
+.factorypath
+
+# OS files
+.DS_Store
+Thumbs.db
+*~
+
+# Keep Maven wrapper
+!.mvn/wrapper/maven-wrapper.jar
+!.mvn/wrapper/maven-wrapper.properties

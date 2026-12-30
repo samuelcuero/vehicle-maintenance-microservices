@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | MotoTaller</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          crossorigin="anonymous">
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          crossorigin="anonymous">
+</head>
+<body class="bg-body-tertiary">
+
+<div th:replace="~{fragments/navbar :: navbar('modulos')}"></div>
+
+<main class="container pb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 fw-bold mb-1">Panel de control</h1>
+            <p class="text-muted mb-0" th:if="${nombreUsuario}">
+                Sesión activa como <strong th:text="${nombreUsuario}">usuario</strong>.
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-success" th:href="@{/facturas/crear}">
+                <i class="bi bi-plus-circle me-1"></i>Nueva factura
+            </a>
+            <a class="btn btn-outline-primary" th:href="@{/productos/crear}">
+                <i class="bi bi-box-seam me-1"></i>Nuevo producto
+            </a>
+        </div>
+    </div>
+
+    <!-- Estado de los 4 microservicios -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <span class="small fw-semibold text-secondary">
+                <i class="bi bi-hdd-network me-1"></i>Estado de microservicios:
+            </span>
+            <div class="d-flex flex-wrap gap-2">
+                <span class="badge"
+                      th:classappend="${resumen.clientesOnline} ? ' text-bg-success' : ' text-bg-danger'">
+                    <i class="bi bi-circle-fill me-1 small"></i>clientes-vehiculos :8081
+                </span>
+                <span class="badge"
+                      th:classappend="${resumen.mecanicosOnline} ? ' text-bg-success' : ' text-bg-danger'">
+                    <i class="bi bi-circle-fill me-1 small"></i>mecanicos :8082
+                </span>
+                <span class="badge"
+                      th:classappend="${resumen.catalogoOnline} ? ' text-bg-success' : ' text-bg-danger'">
+                    <i class="bi bi-circle-fill me-1 small"></i>catalogo :8083
+                </span>
+                <span class="badge"
+                      th:classappend="${resumen.facturacionOnline} ? ' text-bg-success' : ' text-bg-danger'">
+                    <i class="bi bi-circle-fill me-1 small"></i>facturacion :8084
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjetas KPI en vivo -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100 border-start border-primary border-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-muted small text-uppercase fw-semibold">Clientes / Flota</span>
+                        <i class="bi bi-people fs-4 text-primary"></i>
+                    </div>
+                    <div class="h3 fw-bold mb-0">
+                        <span th:text="${resumen.totalClientesActivos}">0</span>
+                        <span class="fs-6 fw-normal text-muted">/ <span th:text="${resumen.totalVehiculos}">0</span> veh.</span>
+                    </div>
+                    <a class="small text-decoration-none" th:href="@{/vehiculos/}">Ver vehículos →</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100 border-start border-info border-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-muted small text-uppercase fw-semibold">Mecánicos activos</span>
+                        <i class="bi bi-person-gear fs-4 text-info"></i>
+                    </div>
+                    <div class="h3 fw-bold mb-0" th:text="${resumen.totalMecanicosActivos}">0</div>
+                    <a class="small text-decoration-none" th:href="@{/mecanicos/}">Gestionar equipo →</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100 border-start border-warning border-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-muted small text-uppercase fw-semibold">Alertas de stock</span>
+                        <i class="bi bi-exclamation-triangle fs-4 text-warning"></i>
+                    </div>
+                    <div class="h3 fw-bold mb-0">
+                        <span th:text="${#lists.size(resumen.productosStockBajo)}">0</span>
+                        <span class="fs-6 fw-normal text-muted">de <span th:text="${resumen.totalProductosActivos}">0</span></span>
+                    </div>
+                    <a class="small text-decoration-none" th:href="@{/productos/}">Revisar inventario →</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100 border-start border-success border-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-muted small text-uppercase fw-semibold">Facturación total</span>
+                        <i class="bi bi-currency-dollar fs-4 text-success"></i>
+                    </div>
+                    <div class="h3 fw-bold mb-0">
+                        $<span th:text="${#numbers.formatDecimal(resumen.ingresosTotales, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                    </div>
+                    <span class="small text-muted">
+                        <span th:text="${resumen.totalFacturasRegistradas}">0</span> factura(s) registrada(s)
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div th:if="${resumen.facturasPendientesSync > 0}" class="alert alert-warning d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <i class="bi bi-arrow-repeat me-1"></i>
+            Hay <strong th:text="${resumen.facturasPendientesSync}">0</strong> factura(s) con sincronización pendiente de inventario o kilometraje.
+        </div>
+        <a class="btn btn-warning btn-sm fw-semibold" th:href="@{/facturas/}">Revisar facturas</a>
+    </div>
+
+    <!-- Alertas de inventario + Últimas facturas -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 pt-3 pb-0 d-flex justify-content-between align-items-center">
+                    <h2 class="h6 fw-bold mb-0">
+                        <i class="bi bi-box-seam text-warning me-1"></i>Productos por reponer
+                    </h2>
+                    <a class="small text-decoration-none" th:href="@{/productos/}">Ver todo</a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive" th:if="${!#lists.isEmpty(resumen.productosStockBajo)}">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Producto</th>
+                                    <th class="text-end">Stock</th>
+                                    <th class="text-end">Mínimo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="p : ${resumen.productosStockBajo}">
+                                    <td>
+                                        <div class="fw-semibold small" th:text="${p.nombre}">Producto</div>
+                                        <div class="text-muted" style="font-size: 0.75rem;" th:text="${p.codigo}">PRD</div>
+                                    </td>
+                                    <td class="text-end">
+                                        <span class="badge text-bg-warning" th:text="${p.stockActual}">0</span>
+                                    </td>
+                                    <td class="text-end small text-muted" th:text="${p.saldoMinimo}">0</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-muted small mb-0" th:if="${resumen.catalogoOnline and #lists.isEmpty(resumen.productosStockBajo)}">
+                        <i class="bi bi-check-circle text-success me-1"></i>Todos los productos activos superan su stock mínimo.
+                    </p>
+                    <p class="text-danger small mb-0" th:if="${!resumen.catalogoOnline}">
+                        No fue posible consultar catalogo-service (:8083).
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-0 pt-3 pb-0 d-flex justify-content-between align-items-center">
+                    <h2 class="h6 fw-bold mb-0">
+                        <i class="bi bi-receipt text-success me-1"></i>Últimas facturas
+                    </h2>
+                    <a class="small text-decoration-none" th:href="@{/facturas/}">Ver todo</a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive" th:if="${!#lists.isEmpty(resumen.ultimasFacturas)}">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Número</th>
+                                    <th>Cliente</th>
+                                    <th>Vehículo</th>
+                                    <th class="text-end">Total</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="f : ${resumen.ultimasFacturas}">
+                                    <td>
+                                        <a class="fw-semibold text-decoration-none"
+                                           th:href="@{/facturas/{id}(id=${f.facturaId})}"
+                                           th:text="${f.numeroFactura}">FAC</a>
+                                    </td>
+                                    <td class="small" th:text="${f.clienteNombre}">Cliente</td>
+                                    <td class="small text-muted" th:text="${f.vehiculoPlaca}">Placa</td>
+                                    <td class="text-end small fw-semibold"
+                                        th:text="${'$' + #numbers.formatDecimal(f.total, 1, 'COMMA', 2, 'POINT')}">$0</td>
+                                    <td>
+                                        <span class="badge"
+                                              th:classappend="${f.estadoSincronizacion == 'PENDIENTE_SINCRONIZACION'} ? ' text-bg-warning' : (${f.estado == 'REGISTRADA'} ? ' text-bg-success' : ' text-bg-secondary')"
+                                              th:text="${f.estadoSincronizacion == 'PENDIENTE_SINCRONIZACION' ? 'SYNC PEND.' : f.estado}">
+                                        </span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-muted small mb-0" th:if="${resumen.facturacionOnline and #lists.isEmpty(resumen.ultimasFacturas)}">
+                        Aún no hay facturas registradas.
+                    </p>
+                    <p class="text-danger small mb-0" th:if="${!resumen.facturacionOnline}">
+                        No fue posible consultar facturacion-service (:8084).
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Accesos directos a módulos -->
+    <h2 class="h5 fw-bold mb-3">Módulos operativos</h2>
+    <div class="row g-3">
+        <div class="col-md-6 col-lg-4">
+            <a class="card h-100 shadow-sm border-0 text-decoration-none text-body" th:href="@{/clientes/}">
+                <div class="card-body d-flex align-items-start gap-3">
+                    <i class="bi bi-people fs-2 text-primary"></i>
+                    <div>
+                        <h3 class="h6 fw-bold mb-1">Clientes</h3>
+                        <p class="small text-muted mb-0">Registro, búsqueda y control de propietarios.</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <a class="card h-100 shadow-sm border-0 text-decoration-none text-body" th:href="@{/vehiculos/}">
+                <div class="card-body d-flex align-items-start gap-3">
+                    <i class="bi bi-car-front fs-2 text-primary"></i>
+                    <div>
+                        <h3 class="h6 fw-bold mb-1">Vehículos</h3>
+                        <p class="small text-muted mb-0">Placas, marcas, modelos y kilometraje actual.</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <a class="card h-100 shadow-sm border-0 text-decoration-none text-body" th:href="@{/mecanicos/}">
+                <div class="card-body d-flex align-items-start gap-3">
+                    <i class="bi bi-person-gear fs-2 text-info"></i>
+                    <div>
+                        <h3 class="h6 fw-bold mb-1">Mecánicos</h3>
+                        <p class="small text-muted mb-0">Personal técnico, especialidades y estado.</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <a class="card h-100 shadow-sm border-0 text-decoration-none text-body" th:href="@{/productos/}">
+                <div class="card-body d-flex align-items-start gap-3">
+                    <i class="bi bi-box-seam fs-2 text-warning"></i>
+                    <div>
+                        <h3 class="h6 fw-bold mb-1">Productos e Inventario</h3>
+                        <p class="small text-muted mb-0">Repuestos, categorías, ubicaciones y stock.</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <a class="card h-100 shadow-sm border-0 text-decoration-none text-body" th:href="@{/tipo-servicios/}">
+                <div class="card-body d-flex align-items-start gap-3">
+                    <i class="bi bi-tools fs-2 text-secondary"></i>
+                    <div>
+                        <h3 class="h6 fw-bold mb-1">Tipos de servicio</h3>
+                        <p class="small text-muted mb-0">Mantenimientos preventivos y correctivos.</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-4">
+            <a class="card h-100 shadow-sm border-success border-opacity-50 text-decoration-none text-body" th:href="@{/facturas/}">
+                <div class="card-body d-flex align-items-start gap-3">
+                    <i class="bi bi-receipt fs-2 text-success"></i>
+                    <div>
+                        <h3 class="h6 fw-bold mb-1">Facturas de venta</h3>
+                        <p class="small text-muted mb-0">Emisión, IVA (19%) y sincronización de stock/km.</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        crossorigin="anonymous"></script>
+</body>
+</html>

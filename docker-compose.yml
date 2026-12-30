@@ -1,0 +1,157 @@
+services:
+  mariadb:
+    image: mariadb:11.4
+    container_name: mototaller-mariadb
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-MotoTallerRoot2026!}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mototaller_mariadb_data:/var/lib/mysql
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - mototaller-net
+
+  clientes-vehiculos-service:
+    build: ./clientes-vehiculos-service
+    container_name: mototaller-clientes-vehiculos
+    ports:
+      - "8081:8081"
+    environment:
+      DB_CLIENTES_URL: jdbc:mariadb://mariadb:3306/mototaller_clientes
+      DB_CLIENTES_USERNAME: ${DB_CLIENTES_USERNAME:-mototaller_clientes_user}
+      DB_CLIENTES_PASSWORD: ${DB_CLIENTES_PASSWORD:-MotoTallerClientes2026!}
+      MOTOTALLER_API_KEY: ${MOTOTALLER_API_KEY:-mototaller-dev-api-key-2026}
+      FACTURACION_URL: http://facturacion-service:8084
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/api/v1/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+    networks:
+      - mototaller-net
+
+  mecanicos-service:
+    build: ./mecanicos-service
+    container_name: mototaller-mecanicos
+    ports:
+      - "8082:8082"
+    environment:
+      DB_MECANICOS_URL: jdbc:mariadb://mariadb:3306/mototaller_mecanicos
+      DB_MECANICOS_USERNAME: ${DB_MECANICOS_USERNAME:-mototaller_mecanicos_user}
+      DB_MECANICOS_PASSWORD: ${DB_MECANICOS_PASSWORD:-MotoTallerMecanicos2026!}
+      MOTOTALLER_API_KEY: ${MOTOTALLER_API_KEY:-mototaller-dev-api-key-2026}
+      FACTURACION_URL: http://facturacion-service:8084
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/api/v1/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+    networks:
+      - mototaller-net
+
+  catalogo-service:
+    build: ./catalogo-service
+    container_name: mototaller-catalogo
+    ports:
+      - "8083:8083"
+    environment:
+      DB_CATALOGO_URL: jdbc:mariadb://mariadb:3306/mototaller_catalogo
+      DB_CATALOGO_USERNAME: ${DB_CATALOGO_USERNAME:-mototaller_catalogo_user}
+      DB_CATALOGO_PASSWORD: ${DB_CATALOGO_PASSWORD:-MotoTallerCatalogo2026!}
+      MOTOTALLER_API_KEY: ${MOTOTALLER_API_KEY:-mototaller-dev-api-key-2026}
+      FACTURACION_URL: http://facturacion-service:8084
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/api/v1/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+    networks:
+      - mototaller-net
+
+  facturacion-service:
+    build: ./facturacion-service
+    container_name: mototaller-facturacion
+    ports:
+      - "8084:8084"
+    environment:
+      DB_FACTURACION_URL: jdbc:mariadb://mariadb:3306/mototaller_facturacion
+      DB_FACTURACION_USERNAME: ${DB_FACTURACION_USERNAME:-mototaller_facturacion_user}
+      DB_FACTURACION_PASSWORD: ${DB_FACTURACION_PASSWORD:-MotoTallerFacturacion2026!}
+      MOTOTALLER_API_KEY: ${MOTOTALLER_API_KEY:-mototaller-dev-api-key-2026}
+      CLIENTES_URL: http://clientes-vehiculos-service:8081
+      MECANICOS_URL: http://mecanicos-service:8082
+      CATALOGO_URL: http://catalogo-service:8083
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      clientes-vehiculos-service:
+        condition: service_healthy
+      mecanicos-service:
+        condition: service_healthy
+      catalogo-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8084/api/v1/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+    networks:
+      - mototaller-net
+
+  portal-web:
+    build: ./portal-web
+    container_name: mototaller-portal
+    ports:
+      - "8080:8080"
+    environment:
+      DB_PORTAL_URL: jdbc:mariadb://mariadb:3306/mototaller_portal
+      DB_PORTAL_USERNAME: ${DB_PORTAL_USERNAME:-mototaller_portal_user}
+      DB_PORTAL_PASSWORD: ${DB_PORTAL_PASSWORD:-MotoTallerPortal2026!}
+      MOTOTALLER_API_KEY: ${MOTOTALLER_API_KEY:-mototaller-dev-api-key-2026}
+      MOTOTALLER_DEMO_SEED_USER: ${MOTOTALLER_DEMO_SEED_USER:-true}
+      MOTOTALLER_DEMO_USER: ${MOTOTALLER_DEMO_USER:-operador}
+      MOTOTALLER_DEMO_PASSWORD: ${MOTOTALLER_DEMO_PASSWORD:-MotoTaller2026*}
+      CLIENTES_URL: http://clientes-vehiculos-service:8081
+      MECANICOS_URL: http://mecanicos-service:8082
+      CATALOGO_URL: http://catalogo-service:8083
+      FACTURACION_URL: http://facturacion-service:8084
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      clientes-vehiculos-service:
+        condition: service_healthy
+      mecanicos-service:
+        condition: service_healthy
+      catalogo-service:
+        condition: service_healthy
+      facturacion-service:
+        condition: service_healthy
+    networks:
+      - mototaller-net
+
+volumes:
+  mototaller_mariadb_data:
+
+networks:
+  mototaller-net:
+    driver: bridge
